@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% set page_url = url_for('blog.user', username=username) if username else url_for('blog.index') %}
+{% block title %}{{ username or 'Посты' }}{% endblock %}
+{% block content %}
+  <h1>{% if username %}Посты пользователя {{ username }}{% else %}Посты{% endif %}</h1>
+  <form method="get" action="{{ page_url }}">
+    <label for="q">Поиск по заголовку</label>
+    <input id="q" name="q" value="{{ q }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <button>Найти</button>
+  </form>
+  <p>
+    <a href="{{ page_url }}?{{ {'q': q, 'sort': 'new'} | urlencode }}">Сначала новые</a>
+    ·
+    <a href="{{ page_url }}?{{ {'q': q, 'sort': 'old'} | urlencode }}">Сначала старые</a>
+  </p>
+  {% if q %}<p>Найдено постов: {{ posts | length }}</p>{% endif %}
+
+  {% for post in posts %}
+    <article>
+      <h2>{{ post['title'] }}</h2>
+      <p class="meta">
+        <a href="{{ url_for('blog.user', username=post['username']) }}">{{ post['username'] }}</a>
+        · {{ post['created'][:10] }}
+      </p>
+      {% for tag in post['tags'].split(',') %}
+        {% if tag.strip() %}<span class="tag">{{ tag.strip() }}</span>{% endif %}
+      {% endfor %}
+      <p class="body">{{ post['body'] }}</p>
+      <div class="actions">
+        {% if g.user %}
+          <form method="post" action="{{ url_for('blog.like', id=post['id']) }}">
+            <button{% if post['liked'] %} disabled{% endif %}>♥ Нравится</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">♥ Нравится</a>
+        {% endif %}
+        <span>{{ post['like_count'] }}</span>
+        {% if g.user and g.user['id'] == post['author_id'] %}
+          <a href="{{ url_for('blog.update', id=post['id']) }}">Редактировать</a>
+          <form method="post" action="{{ url_for('blog.delete', id=post['id']) }}">
+            <button>Удалить</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <p>Постов пока нет.</p>
+  {% endfor %}
+{% endblock %}
