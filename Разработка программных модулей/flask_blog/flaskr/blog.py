@@ -36,7 +36,15 @@ def show_posts(username=None):
         """,
         (g.user["id"] if g.user else None, f"%{pattern}%", author_id, author_id),
     ).fetchall()
-    return render_template("blog/index.html", posts=posts, q=query, sort=sort, username=username)
+    post_tags = {post["id"]: [] for post in posts}
+    for tag in db.execute(
+        "SELECT post_id, name FROM post_tags JOIN tags ON tags.id = tag_id ORDER BY name"
+    ):
+        if tag["post_id"] in post_tags:
+            post_tags[tag["post_id"]].append(tag["name"])
+    return render_template(
+        "blog/index.html", posts=posts, post_tags=post_tags, q=query, sort=sort, username=username
+    )
 
 
 @bp.get("/")
@@ -71,28 +79,45 @@ def update(id):
 
 
 def save_post(post=None):
+    db = get_db()
+    tags = db.execute("SELECT id, name FROM tags ORDER BY name").fetchall()
+    selected_tags = set()
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         body = request.form.get("body", "")
-        tags = request.form.get("tags", "")
+        selected_tags = set(request.form.getlist("tag_ids"))
+        tag_ids = {tag["id"] for tag in tags if str(tag["id"]) in selected_tags}
         if not title:
             flash("Введите заголовок.")
+        elif len(tag_ids) != len(selected_tags):
+            flash("Выберите теги из списка.")
         else:
-            db = get_db()
             if post is None:
-                db.execute(
-                    "INSERT INTO post (title, body, tags, author_id) VALUES (?, ?, ?, ?)",
-                    (title, body, tags, g.user["id"]),
-                )
+                post_id = db.execute(
+                    "INSERT INTO post (title, body, author_id) VALUES (?, ?, ?)",
+                    (title, body, g.user["id"]),
+                ).lastrowid
             else:
+                post_id = post["id"]
                 db.execute(
-                    "UPDATE post SET title = ?, body = ?, tags = ? WHERE id = ?",
-                    (title, body, tags, post["id"]),
+                    "UPDATE post SET title = ?, body = ? WHERE id = ?",
+                    (title, body, post_id),
                 )
+                db.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
+            db.executemany(
+                "INSERT INTO post_tags (post_id, tag_id) VALUES (?, ?)",
+                [(post_id, tag_id) for tag_id in tag_ids],
+            )
             db.commit()
             return redirect(url_for("blog.index"))
+    elif post is not None:
+        selected_tags = {
+            str(tag["tag_id"]) for tag in db.execute(
+                "SELECT tag_id FROM post_tags WHERE post_id = ?", (post["id"],)
+            )
+        }
 
-    return render_template("blog/form.html", post=post)
+    return render_template("blog/form.html", post=post, tags=tags, selected_tags=selected_tags)
 
 
 @bp.post("/like/<int:id>")

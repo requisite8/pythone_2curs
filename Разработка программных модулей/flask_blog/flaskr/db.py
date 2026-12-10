@@ -27,8 +27,22 @@ def init_db():
         db.executescript(schema.read().decode("utf-8"))
 
     columns = db.execute("PRAGMA table_info(post)").fetchall()
-    if not any(column["name"] == "tags" for column in columns):
-        db.execute("ALTER TABLE post ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+    if any(column["name"] == "tags" for column in columns):
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            columns = db.execute("PRAGMA table_info(post)").fetchall()
+            if any(column["name"] == "tags" for column in columns):
+                for post in db.execute("SELECT id, tags FROM post").fetchall():
+                    for name in (post["tags"] or "").split(","):
+                        name = name.strip()
+                        if name:
+                            db.execute("INSERT OR IGNORE INTO tags (name) VALUES (?)", (name,))
+                            db.execute(
+                                "INSERT OR IGNORE INTO post_tags (post_id, tag_id)"
+                                " SELECT ?, id FROM tags WHERE name = ?",
+                                (post["id"], name),
+                            )
+                db.execute("ALTER TABLE post DROP COLUMN tags")
 
     db.commit()
     click.echo("База готова.")
