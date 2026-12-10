@@ -5,8 +5,15 @@
   <form method="post" class="fields">
     <label for="title">Заголовок</label>
     <input id="title" name="title" value="{{ request.form.get('title', post['title'] if post else '') }}" required>
-    <label for="tags">Теги через запятую</label>
-    <input id="tags" name="tags" value="{{ request.form.get('tags', post['tags'] if post else '') }}">
+    <fieldset>
+      <legend>Теги</legend>
+      {% for tag in tags %}
+        <label>
+          <input type="checkbox" name="tag_ids" value="{{ tag['id'] }}"{% if tag['id'] | string in selected_tags %} checked{% endif %}>
+          {{ tag['name'] }}
+        </label>
+      {% endfor %}
+    </fieldset>
     <label for="body">Текст</label>
     <textarea id="body" name="body" rows="6">{{ request.form.get('body', post['body'] if post else '') }}</textarea>
     <button>Сохранить</button>

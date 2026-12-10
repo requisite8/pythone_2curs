@@ -23,8 +23,8 @@
         <a href="{{ url_for('blog.user', username=post['username']) }}">{{ post['username'] }}</a>
         · {{ post['created'][:10] }}
       </p>
-      {% for tag in post['tags'].split(',') %}
-        {% if tag.strip() %}<span class="tag">{{ tag.strip() }}</span>{% endif %}
+      {% for tag in post_tags[post['id']] %}
+        <span class="tag">{{ tag }}</span>
       {% endfor %}
       <p class="body">{{ post['body'] }}</p>
       <div class="actions">
