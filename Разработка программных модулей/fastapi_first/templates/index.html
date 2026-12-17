@@ -10,6 +10,9 @@
   <main>
     <h1>Каталог товаров</h1>
     <p><a href="/docs">Открыть Swagger UI</a></p>
+    {% if redis_connected is defined %}
+      <p role="status">Redis {{ "подключён" if redis_connected else "недоступен" }}</p>
+    {% endif %}
     <h2>Товары пользователя {{ user.name }}</h2>
     <ul>
       {% for item in user.items %}
