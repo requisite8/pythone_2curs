@@ -28,6 +28,11 @@ class SavedItem(Item):
     id: int
 
 
+class User(BaseModel):
+    name: str
+    items: list[Item]
+
+
 items: dict[int, SavedItem] = {}
 next_id = 1
 
@@ -74,15 +79,19 @@ async def delete_item(item_id: int) -> Response:
     return Response(status_code=204)
 
 
+def catalog_user() -> User:
+    return User(name="Студент", items=list(items.values()))
+
+
 @app.get("/catalog", response_class=HTMLResponse)
 async def catalog(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"items": list(items.values())})
+    return templates.TemplateResponse(request, "index.html", {"user": catalog_user()})
 
 
 @app.post("/upload", response_class=HTMLResponse)
 def upload_image(request: Request, image: UploadFile = File(...)):
     data = image.file.read(MAX_FILE_SIZE + 1)
-    context = {"items": list(items.values())}
+    context = {"user": catalog_user()}
     if len(data) > MAX_FILE_SIZE:
         context["error"] = "Размер файла должен быть до 5 МБ."
         return templates.TemplateResponse(request, "index.html", context, status_code=413)
