@@ -13,6 +13,9 @@
     {% if redis_connected is defined %}
       <p role="status">Redis {{ "подключён" if redis_connected else "недоступен" }}</p>
     {% endif %}
+    {% if visit_count is defined and visit_count is not none %}
+      <p>Посещений каталога: {{ visit_count }}</p>
+    {% endif %}
     <h2>Товары пользователя {{ user.name }}</h2>
     <ul>
       {% for item in user.items %}
