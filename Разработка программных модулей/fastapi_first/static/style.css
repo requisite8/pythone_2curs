@@ -1,0 +1,43 @@
+body {
+  margin: 0;
+  background: #edf2f7;
+  color: #202b39;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+section {
+  padding: 20px;
+  background: white;
+  border: 1px solid #d5dfe9;
+  border-radius: 8px;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+button {
+  background: #245486;
+  color: white;
+  font: inherit;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+[role="alert"] {
+  color: #a02424;
+}
