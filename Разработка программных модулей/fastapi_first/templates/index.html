@@ -10,15 +10,14 @@
   <main>
     <h1>Каталог товаров</h1>
     <p><a href="/docs">Открыть Swagger UI</a></p>
-    {% if items %}
-      <ul>
-        {% for item in items %}
-          <li>{{ item.name }} — {{ item.price }} руб.</li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>Товаров пока нет.</p>
-    {% endif %}
+    <h2>Товары пользователя {{ user.name }}</h2>
+    <ul>
+      {% for item in user.items %}
+        <li>{{ item.name }} — {{ item.price }} руб.</li>
+      {% else %}
+        <li>Товаров пока нет.</li>
+      {% endfor %}
+    </ul>
     <section>
       <h2>Загрузка изображения</h2>
       {% if error %}<p role="alert">{{ error }}</p>{% endif %}
