@@ -2,15 +2,14 @@ from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
-import redis
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
-from redis.backoff import NoBackoff
-from redis.retry import Retry
+
+from services.redis_service import get_visit_count, record_visit
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -20,13 +19,6 @@ MAX_FILE_SIZE = 5 * 1024 * 1024
 app = FastAPI(title="FastAPI CRUD")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
-redis_client = redis.Redis(
-    host="127.0.0.1",
-    port=6379,
-    socket_connect_timeout=1,
-    socket_timeout=1,
-    retry=Retry(NoBackoff(), 0),
-)
 
 
 class Item(BaseModel):
@@ -89,27 +81,24 @@ async def delete_item(item_id: int) -> Response:
     return Response(status_code=204)
 
 
-def catalog_context():
-    try:
-        redis_connected = redis_client.ping()
-    except redis.RedisError:
-        redis_connected = False
-
+def catalog_context(visit_count: int | None):
     return {
         "user": User(name="Студент", items=list(items.values())),
-        "redis_connected": redis_connected,
+        "redis_connected": visit_count is not None,
+        "visit_count": visit_count,
     }
 
 
 @app.get("/catalog", response_class=HTMLResponse)
 def catalog(request: Request):
-    return templates.TemplateResponse(request, "index.html", catalog_context())
+    visit_count = get_visit_count() if record_visit() else None
+    return templates.TemplateResponse(request, "index.html", catalog_context(visit_count))
 
 
 @app.post("/upload", response_class=HTMLResponse)
 def upload_image(request: Request, image: UploadFile = File(...)):
     data = image.file.read(MAX_FILE_SIZE + 1)
-    context = catalog_context()
+    context = catalog_context(get_visit_count())
     if len(data) > MAX_FILE_SIZE:
         context["error"] = "Размер файла должен быть до 5 МБ."
         return templates.TemplateResponse(request, "index.html", context, status_code=413)
